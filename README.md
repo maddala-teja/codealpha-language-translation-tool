@@ -43,7 +43,7 @@ Bot Output: మీరు ఎలా ఉన్నారు?
 - README.md — Project documentation
 
 🎥 Project Demo 
-https://www.linkedin.com/posts/mardhaala-teja-205131334_codealpha-artificialintelligence-ai-ugcPost-7473323856288509953-SIKj/?utm_source=social_share_send&utm_medium=android_app&rcm=ACoAAFQGRuUBXlQ5E7Iq9lfqYGsH5rUqnTgwQYU&utm_campaign=copy_link
+https://drive.google.com/file/d/1geoQNlKh4X88hTkgr3AnI1HAEB-eG24T/view?usp=drivesdk
 
 🔗 GitHub Repository 
 https://github.com/maddala-teja/CodeAlpha_Language_Translation_Tool
