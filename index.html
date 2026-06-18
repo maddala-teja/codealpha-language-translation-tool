@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Language Translation Tool</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+       .box {
+            width: 100%;
+            max-width: 800px;
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 25px;
+            border: 1px solid #334155;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+            color: #60a5fa;
+        }
+       .lang-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+        select {
+            flex: 1;
+            padding: 10px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            color: #e2e8f0;
+            font-size: 1rem;
+        }
+        #swap {
+            background: #334155;
+            border: none;
+            color: #e2e8f0;
+            width: 40px;
+            height: 40px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+       .text-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        textarea {
+            width: 100%;
+            height: 150px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            padding: 12px;
+            color: #e2e8f0;
+            font-size: 1rem;
+            resize: none;
+        }
+       .btn-row {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+        }
+        button {
+            background: #334155;
+            border: none;
+            color: #e2e8f0;
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        button:hover { background: #475569; }
+        #translate {
+            padding: 8px 24px;
+            background: #3b82f6;
+            color: white;
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-top: 15px;
+            border-radius: 6px;
+            width: auto;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        #translate:hover { background: #2563eb; }
+        #translate:disabled { opacity: 0.6; cursor: not-allowed; }
+        @media (max-width: 600px) {
+           .text-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h1>Language Translation Tool</h1>
+
+        <div class="lang-row">
+            <select id="from"></select>
+            <button id="swap">⇄</button>
+            <select id="to"></select>
+        </div>
+
+        <div class="text-row">
+            <div>
+                <textarea id="input" placeholder="Enter text..."></textarea>
+                <div class="btn-row">
+                    <button id="speak1">🔊 Speak</button>
+                    <span id="count">0</span>
+                </div>
+            </div>
+            <div>
+                <textarea id="output" placeholder="Translation..." readonly></textarea>
+                <div class="btn-row">
+                    <button id="copy">📋 Copy</button>
+                    <button id="speak2">🔊 Speak</button>
+                </div>
+            </div>
+        </div>
+
+        <button id="translate">Translate</button>
+    </div>
+
+    <script>
+        const langs = {
+            "en": "English", "hi": "Hindi", "te": "Telugu", "ta": "Tamil",
+            "ml": "Malayalam", "kn": "Kannada", "es": "Spanish", "fr": "French",
+            "de": "German", "ja": "Japanese", "ko": "Korean", "zh": "Chinese",
+            "ar": "Arabic", "ru": "Russian", "pt": "Portuguese", "bn": "Bengali"
+        };
+
+        const langCode = {
+            "en": "en-US", "hi": "hi-IN", "te": "te-IN", "ta": "ta-IN",
+            "ml": "ml-IN", "kn": "kn-IN", "es": "es-ES", "fr": "fr-FR",
+            "de": "de-DE", "ja": "ja-JP", "ko": "ko-KR", "zh": "zh-CN",
+            "ar": "ar-SA", "ru": "ru-RU", "pt": "pt-PT", "bn": "bn-IN"
+        };
+
+        let voices = [];
+        const from = document.getElementById('from');
+        const to = document.getElementById('to');
+        const input = document.getElementById('input');
+        const output = document.getElementById('output');
+        const translate = document.getElementById('translate');
+        const swap = document.getElementById('swap');
+        const copy = document.getElementById('copy');
+        const speak1 = document.getElementById('speak1');
+        const speak2 = document.getElementById('speak2');
+        const count = document.getElementById('count');
+
+        function loadVoices() {
+            voices = speechSynthesis.getVoices();
+        }
+        
+        speechSynthesis.onvoiceschanged = loadVoices;
+        loadVoices();
+
+        Object.entries(langs).forEach(([code, name]) => {
+            from.add(new Option(name, code));
+            to.add(new Option(name, code));
+        });
+        from.value = 'en';
+        to.value = 'hi';
+
+        input.oninput = () => count.textContent = input.value.length;
+
+        async function doTranslate() {
+            const text = input.value.trim();
+            if (!text) return alert('Enter text first');
+            if (from.value === to.value) return alert('Select different languages');
+
+            translate.disabled = true;
+            translate.textContent = 'Translating...';
+            output.value = '';
+
+            try {
+                const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${from.value}|${to.value}`;
+                const res = await fetch(url);
+                const data = await res.json();
+                
+                if (data.responseStatus === 200) {
+                    output.value = data.responseData.translatedText;
+                } else {
+                    throw new Error('Translation failed');
+                }
+            } catch (e) {
+                alert('Translation failed. Check internet connection.');
+            } finally {
+                translate.disabled = false;
+                translate.textContent = 'Translate';
+            }
+        }
+
+        function speak(text, lang) {
+            if (!text) return alert('No text to speak');
+            speechSynthesis.cancel();
+            
+            const u = new SpeechSynthesisUtterance(text);
+            const targetLang = langCode || 'en-US';
+            u.lang = targetLang;
+            
+            let availableVoices = speechSynthesis.getVoices();
+            if (availableVoices.length === 0) {
+                setTimeout(() => speak(text, lang), 100);
+                return;
+            }
+            
+            let voice = availableVoices.find(v => v.lang === targetLang);
+            if (!voice) voice = availableVoices.find(v => v.lang.startsWith(lang));
+            if (!voice) voice = availableVoices.find(v => v.lang.startsWith('en'));
+            
+            if (voice) u.voice = voice;
+            u.rate = 0.9;
+            speechSynthesis.speak(u);
+        }
+
+        swap.onclick = () => {
+            [from.value, to.value] = [to.value, from.value];
+            [input.value, output.value] = [output.value, input.value];
+            count.textContent = input.value.length;
+        };
+
+        copy.onclick = () => {
+            if (!output.value) return;
+            navigator.clipboard.writeText(output.value);
+            copy.textContent = '✓ Copied';
+            setTimeout(() => copy.textContent = '📋 Copy', 1500);
+        };
+
+        speak1.onclick = () => speak(input.value, from.value);
+        speak2.onclick = () => speak(output.value, to.value);
+        translate.onclick = doTranslate;
+        input.onkeydown = e => { if (e.key === 'Enter' && e.ctrlKey) doTranslate(); };
+    </script>
+</body>
+</html>
